@@ -1,6 +1,7 @@
 {
-  "uxplay_path": "D:\\AirMirror\\runtime\\uxplay-win\\uxplay-windows.exe",
-  "output_dir": "D:\\AirMirror\\recordings",
+  "uxplay_path": "runtime/uxplay-win/uxplay-windows.exe",
+  "ffmpeg_path": "",
+  "output_dir": "recordings",
   "server_name": "AirMirror",
   "preset": "1080p60",
   "record_by_default": false,

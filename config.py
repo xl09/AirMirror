@@ -47,6 +47,35 @@ DEFAULTS = {
 }
 
 
+# 三个"路径型"配置项。它们可以写绝对路径，也可以写相对程序目录的相对路径
+# （例如 "runtime/uxplay-win/uxplay-windows.exe"），这样整个程序文件夹
+# 搬到别的盘、别的机器上，配置依然有效，不用手改 config.json。
+PATH_KEYS = ("uxplay_path", "ffmpeg_path", "output_dir")
+
+
+def to_rel(p: str) -> str:
+    """写盘前调用：落在程序目录内的绝对路径 → 相对路径；目录外的原样保留。"""
+    if not p:
+        return ""
+    try:
+        target = Path(p).resolve()
+        root = app_dir().resolve()
+        rel = target.relative_to(root)      # 不在程序目录内会抛 ValueError
+    except (OSError, ValueError):
+        return p                            # 目录外 / 解析失败：保留绝对路径
+    return rel.as_posix()                   # 统一正斜杠，跨平台也不会出转义问题
+
+
+def to_abs(p: str) -> str:
+    """读盘后调用：相对路径按程序目录还原成绝对路径；绝对路径原样返回。"""
+    if not p:
+        return ""
+    q = Path(p)
+    if q.is_absolute():                     # "D:\..." / "D:/..." / "\\server\share"
+        return str(q)
+    return str((app_dir() / q).resolve())   # "runtime/ffmpeg/ffmpeg.exe" → 绝对路径
+
+
 def _default_output_dir() -> str:
     """D 盘存在就用 D 盘（用户约定所有产物不进 C 盘），否则退回程序目录。"""
     if os.path.exists("D:\\"):
@@ -58,6 +87,40 @@ def _default_output_dir() -> str:
     return str(app_dir() / "recordings")
 
 
+# ---------------------------------------------------------------------------
+# 路径便携化：config.json 里存"相对路径"，运行期用"绝对路径"
+#   存盘时：路径落在程序目录内（比如 runtime\uxplay-win\uxplay-windows.exe、
+#           recordings）就写成相对路径，整个文件夹搬到别的盘/别的电脑照样能用。
+#   读入时：相对路径按程序目录展开成绝对路径，下游代码一律用绝对路径，不受
+#           工作目录（CWD）影响。
+#   程序目录之外的路径（例如指定到 E:\录像）原样保留，不做改写。
+# ---------------------------------------------------------------------------
+_PATH_KEYS = ("uxplay_path", "ffmpeg_path", "output_dir")
+
+
+def to_rel(p: str) -> str:
+    """绝对路径 → 相对路径（仅当它确实在程序目录内）；其它情况原样返回。"""
+    if not p:
+        return p
+    try:
+        pp = Path(p).resolve()
+        rel = pp.relative_to(app_dir())          # 不在程序目录内会抛异常
+    except Exception:
+        return p
+    s = str(rel).replace("\\", "/")              # 统一用 /，跨平台也好读
+    return s if s != "." else ""
+
+
+def to_abs(p: str) -> str:
+    """相对路径 → 绝对路径（基于程序目录）；已经是绝对路径就原样返回。"""
+    if not p:
+        return p
+    path = Path(p)
+    if path.is_absolute():
+        return p
+    return str((app_dir() / path).resolve())
+
+
 def load() -> dict:
     cfg = dict(DEFAULTS)
     if CONFIG_PATH.exists():
@@ -65,6 +128,10 @@ def load() -> dict:
             cfg.update(json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
         except Exception:
             pass  # 配置损坏就用默认值，不阻塞启动
+    # 先把配置里的相对路径展开，后面所有判断都基于绝对路径
+    for k in _PATH_KEYS:
+        if cfg.get(k):
+            cfg[k] = to_abs(cfg[k])
     if not cfg.get("output_dir"):
         cfg["output_dir"] = _default_output_dir()
     if not cfg.get("uxplay_path"):
@@ -73,7 +140,12 @@ def load() -> dict:
 
 
 def save(cfg: dict) -> None:
-    CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 存盘前把程序目录内的路径改写成相对路径，让 config.json 可以跟着文件夹搬走
+    out = dict(cfg)
+    for k in _PATH_KEYS:
+        if out.get(k):
+            out[k] = to_rel(out[k])
+    CONFIG_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def detect_ffmpeg() -> str:
