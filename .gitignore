@@ -1,0 +1,36 @@
+# ---- 只提交源码：大件运行时不进仓库 ----
+# 打包产物（647MB）
+dist/
+build/
+# uxplay 内核 + ffmpeg（386MB / 167MB）
+runtime/
+# 录屏结果
+recordings/
+# Python 虚拟环境
+.venv/
+venv/
+# 缓存与临时文件
+__pycache__/
+*.pyc
+*.pyo
+# 调试用截图 / 临时脚本产物
+frames/
+_err.log
+_out.log
+hook.log
+*.log
+# 大体积下载残留
+_download/
+_dl/
+# 其它
+Thumbs.db
+desktop.ini
+
+# 调试临时产物
+_err.txt
+_out.txt
+_hwnd.txt
+hwnd.txt
+_icon_256.png
+test_cover.py
+test_fill.py

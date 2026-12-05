@@ -1,0 +1,13 @@
+{
+  "uxplay_path": "D:\\AirMirror\\runtime\\uxplay-win\\uxplay-windows.exe",
+  "output_dir": "D:\\AirMirror\\recordings",
+  "server_name": "AirMirror",
+  "preset": "1080p60",
+  "record_by_default": false,
+  "auto_start": true,
+  "topmost": true,
+  "audio_enabled": true,
+  "renderer_rank": "d3d12videosink:0,d3d11videosink:0,glimagesink:300",
+  "extra_args": "",
+  "min_free_gb": 2.0
+}
